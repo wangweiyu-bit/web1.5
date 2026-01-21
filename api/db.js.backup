@@ -1,0 +1,1104 @@
+// 数据库 - 使用文件持久化存储
+const fs = require('fs');
+const path = require('path');
+
+class Database {
+  constructor() {
+    this.dataFile = path.join(__dirname, '../data/database.json');
+    this.dataDir = path.join(__dirname, '../data');
+    
+    // 默认数据
+    this.defaultData = {
+      users: [
+        {
+          id: 1,
+          username: 'admin',
+          password: 'admin123',
+          name: '管理员',
+          phone: 'admin',
+          role: 'admin',
+          level: 'svip',
+          status: 'approved'
+        },
+        {
+          id: 2,
+          username: 'user1',
+          password: '123456',
+          name: '普通用户',
+          phone: '13800138001',
+          role: 'user',
+          level: 'normal',
+          status: 'approved'
+        },
+        {
+          id: 3,
+          username: 'vip1',
+          password: '123456',
+          name: 'VIP用户',
+          phone: '13800138002',
+          role: 'user',
+          level: 'vip',
+          status: 'approved'
+        },
+        {
+          id: 4,
+          username: 'svip1',
+          password: '123456',
+          name: 'SVIP用户',
+          phone: '13800138003',
+          role: 'user',
+          level: 'svip',
+          status: 'approved'
+        }
+      ],
+      codes: [
+        {
+          id: 1,
+          title: '示例代码',
+          description: '这是一个示例代码',
+          purpose: '演示ImageJ Macro的基本用法',
+          code: '// ImageJ Macro 示例\n// 这是一个简单的图像处理脚本\n\nrun("Close All");\nprint("Hello ImageJ!");\n\n// 打开图像\nopen();\n\n// 转换为8位灰度图\nrun("8-bit");\n\n// 应用高斯模糊\nrun("Gaussian Blur...", "sigma=2");\n\nprint("处理完成！");',
+          language: 'ImageJ',
+          category: '示例',
+          requiredLevel: 'normal',
+          tags: ['示例', '图像处理'],
+          likes: 0,
+          favorites: 0,
+          comments: [],
+          createTime: new Date().toISOString(),
+          updateTime: new Date().toISOString()
+        }
+      ],
+      downloads: [],
+      resources: [
+        {
+          id: 1,
+          title: '示例资源',
+          description: '这是一个示例资源',
+          fileUrl: 'https://example.com/resource.zip',
+          fileType: 'zip',
+          fileSize: '1.5MB',
+          category: '工具',
+          requiredLevel: 'normal',
+          tags: ['示例'],
+          purpose: '演示用途',
+          likes: 0,
+          favorites: 0,
+          comments: [],
+          createTime: new Date().toISOString(),
+          updateTime: new Date().toISOString()
+        }
+      ],
+      interactions: {
+        likes: [],
+        favorites: [],
+        comments: []
+      },
+      licenseRecords: [],
+      bookings: [],
+      schedules: {},
+      recharges: [],
+      socialInfo: {
+        xiaohongshu: { name: '小红书', url: '', fans: 0, likes: 0, enabled: false },
+        douyin: { name: '抖音', url: '', fans: 0, likes: 0, enabled: false },
+        weixin: { name: '视频号', url: '', fans: 0, likes: 0, enabled: false },
+        bilibili: { name: 'B站', url: '', fans: 0, likes: 0, enabled: false }
+      },
+      logoUrl: '',
+      nextUserId: 5,
+      nextCodeId: 2,
+      nextResourceId: 2,
+      nextLicenseRecordId: 1,
+      nextBookingId: 1,
+      nextRechargeId: 1
+    };
+    
+    // 加载数据
+    this.loadData();
+  }
+  
+  // 加载数据
+  loadData() {
+    try {
+      // 确保数据目录存在
+      if (!fs.existsSync(this.dataDir)) {
+        fs.mkdirSync(this.dataDir, { recursive: true });
+      }
+      
+      // 如果文件存在，读取数据
+      if (fs.existsSync(this.dataFile)) {
+        const data = JSON.parse(fs.readFileSync(this.dataFile, 'utf8'));
+        this.users = data.users || this.defaultData.users;
+        this.codes = data.codes || this.defaultData.codes;
+        this.downloads = data.downloads || this.defaultData.downloads;
+        this.resources = data.resources || this.defaultData.resources;
+        this.interactions = data.interactions || this.defaultData.interactions;
+        this.licenseRecords = data.licenseRecords || [];
+        this.bookings = data.bookings || [];
+        this.schedules = data.schedules || {};
+        this.recharges = data.recharges || [];
+        this.socialInfo = data.socialInfo || this.defaultData.socialInfo;
+        this.logoUrl = data.logoUrl || this.defaultData.logoUrl;
+        this.forumPosts = data.forumPosts || [];
+        this.forumReplies = data.forumReplies || [];
+        this.nextUserId = data.nextUserId || this.defaultData.nextUserId;
+        this.nextCodeId = data.nextCodeId || this.defaultData.nextCodeId;
+        this.nextResourceId = data.nextResourceId || this.defaultData.nextResourceId;
+        this.nextLicenseRecordId = data.nextLicenseRecordId || 1;
+        this.nextBookingId = data.nextBookingId || 1;
+        this.nextRechargeId = data.nextRechargeId || 1;
+        this.nextForumPostId = data.nextForumPostId || 1;
+        this.nextForumReplyId = data.nextForumReplyId || 1;
+        console.log('✅ 数据已从文件加载');
+      } else {
+        // 文件不存在，使用默认数据并保存
+        this.users = this.defaultData.users;
+        this.codes = this.defaultData.codes;
+        this.downloads = this.defaultData.downloads;
+        this.resources = this.defaultData.resources;
+        this.interactions = this.defaultData.interactions;
+        this.licenseRecords = [];
+        this.bookings = [];
+        this.schedules = {};
+        this.recharges = [];
+        this.socialInfo = this.defaultData.socialInfo;
+        this.logoUrl = this.defaultData.logoUrl;
+        this.forumPosts = [];
+        this.forumReplies = [];
+        this.nextUserId = this.defaultData.nextUserId;
+        this.nextCodeId = this.defaultData.nextCodeId;
+        this.nextResourceId = this.defaultData.nextResourceId;
+        this.nextLicenseRecordId = 1;
+        this.nextBookingId = 1;
+        this.nextRechargeId = 1;
+        this.nextForumPostId = 1;
+        this.nextForumReplyId = 1;
+        this.saveData();
+        console.log('✅ 使用默认数据并已保存到文件');
+      }
+    } catch (error) {
+      console.error('❌ 加载数据失败，使用默认数据:', error.message);
+      this.users = this.defaultData.users;
+      this.codes = this.defaultData.codes;
+      this.downloads = this.defaultData.downloads;
+      this.resources = this.defaultData.resources;
+      this.interactions = this.defaultData.interactions;
+      this.licenseRecords = [];
+      this.bookings = [];
+      this.schedules = {};
+      this.recharges = [];
+      this.socialInfo = this.defaultData.socialInfo;
+      this.logoUrl = this.defaultData.logoUrl;
+      this.forumPosts = [];
+      this.forumReplies = [];
+      this.nextUserId = this.defaultData.nextUserId;
+      this.nextCodeId = this.defaultData.nextCodeId;
+      this.nextResourceId = this.defaultData.nextResourceId;
+    }
+  }
+  
+  // 保存数据到文件
+  saveData() {
+    try {
+      const data = {
+        users: this.users,
+        codes: this.codes,
+        downloads: this.downloads,
+        resources: this.resources,
+        interactions: this.interactions,
+        licenseRecords: this.licenseRecords || [],
+        bookings: this.bookings || [],
+        schedules: this.schedules || {},
+        recharges: this.recharges || [],
+        socialInfo: this.socialInfo,
+        logoUrl: this.logoUrl,
+        forumPosts: this.forumPosts || [],
+        forumReplies: this.forumReplies || [],
+        nextUserId: this.nextUserId,
+        nextCodeId: this.nextCodeId,
+        nextResourceId: this.nextResourceId,
+        nextLicenseRecordId: this.nextLicenseRecordId || 1,
+        nextBookingId: this.nextBookingId || 1,
+        nextRechargeId: this.nextRechargeId || 1,
+        nextForumPostId: this.nextForumPostId || 1,
+        nextForumReplyId: this.nextForumReplyId || 1
+      };
+      
+      fs.writeFileSync(this.dataFile, JSON.stringify(data, null, 2), 'utf8');
+      console.log('💾 数据已保存到文件');
+    } catch (error) {
+      console.error('❌ 保存数据失败:', error.message);
+    }
+  }
+
+  // 用户相关
+  findUserByUsername(username) {
+    return this.users.find(u => u.username === username);
+  }
+
+  findUserById(id) {
+    return this.users.find(u => u.id === id);
+  }
+
+  createUser(userData) {
+    const user = {
+      id: this.nextUserId++,
+      ...userData,
+      status: 'pending',
+      level: 'normal',
+      role: 'user',
+      createTime: new Date().toISOString()
+    };
+    this.users.push(user);
+    this.saveData();
+    return user;
+  }
+
+  updateUser(id, updates) {
+    const index = this.users.findIndex(u => u.id === id);
+    if (index !== -1) {
+      this.users[index] = { ...this.users[index], ...updates };
+      this.saveData();
+      return this.users[index];
+    }
+    return null;
+  }
+
+  deleteUser(id) {
+    const index = this.users.findIndex(u => u.id === id);
+    if (index !== -1) {
+      this.users.splice(index, 1);
+      this.saveData();
+      return true;
+    }
+    return false;
+  }
+
+  getAllUsers(status = null) {
+    if (status) {
+      return this.users.filter(u => u.status === status);
+    }
+    return this.users;
+  }
+
+  // 代码相关
+  getAllCodes() {
+    return this.codes;
+  }
+
+  getCodeById(id) {
+    return this.codes.find(c => c.id === parseInt(id));
+  }
+
+  createCode(codeData) {
+    const code = {
+      id: this.nextCodeId++,
+      ...codeData,
+      likes: 0,
+      favorites: 0,
+      comments: [],
+      createTime: new Date().toISOString(),
+      updateTime: new Date().toISOString()
+    };
+    this.codes.push(code);
+    this.saveData();
+    return code;
+  }
+
+  updateCode(id, updates) {
+    const index = this.codes.findIndex(c => c.id === parseInt(id));
+    if (index !== -1) {
+      this.codes[index] = { ...this.codes[index], ...updates };
+      this.saveData();
+      return this.codes[index];
+    }
+    return null;
+  }
+
+  deleteCode(id) {
+    const index = this.codes.findIndex(c => c.id === parseInt(id));
+    if (index !== -1) {
+      this.codes.splice(index, 1);
+      this.saveData();
+      return true;
+    }
+    return false;
+  }
+
+  // 下载记录相关
+  recordDownload(userId, codeId) {
+    this.downloads.push({
+      userId,
+      codeId,
+      downloadTime: new Date().toISOString()
+    });
+    this.saveData();
+  }
+
+  getDownloadCount(userId) {
+    const userDownloads = this.downloads.filter(d => d.userId === userId);
+    const uniqueCodes = [...new Set(userDownloads.map(d => d.codeId))];
+    return uniqueCodes.length;
+  }
+
+  hasDownloaded(userId, codeId) {
+    return this.downloads.some(d => d.userId === userId && d.codeId === codeId);
+  }
+
+  // 资源相关
+  getAllResources() {
+    return this.resources;
+  }
+
+  getResourceById(id) {
+    return this.resources.find(r => r.id === parseInt(id));
+  }
+
+  createResource(resourceData) {
+    const resource = {
+      id: this.nextResourceId++,
+      ...resourceData,
+      likes: 0,
+      favorites: 0,
+      comments: [],
+      createTime: new Date().toISOString(),
+      updateTime: new Date().toISOString()
+    };
+    this.resources.push(resource);
+    this.saveData();
+    return resource;
+  }
+
+  updateResource(id, updates) {
+    const index = this.resources.findIndex(r => r.id === parseInt(id));
+    if (index !== -1) {
+      this.resources[index] = { ...this.resources[index], ...updates };
+      this.saveData();
+      return this.resources[index];
+    }
+    return null;
+  }
+
+  deleteResource(id) {
+    const index = this.resources.findIndex(r => r.id === parseInt(id));
+    if (index !== -1) {
+      this.resources.splice(index, 1);
+      this.saveData();
+      return true;
+    }
+    return false;
+  }
+
+  // 社交媒体相关
+  getSocialInfo() {
+    return this.socialInfo;
+  }
+
+  updateSocialInfo(updates) {
+    this.socialInfo = { ...this.socialInfo, ...updates };
+    this.saveData();
+    return this.socialInfo;
+  }
+
+  // Logo相关
+  getLogoUrl() {
+    return this.logoUrl;
+  }
+
+  updateLogoUrl(url) {
+    this.logoUrl = url;
+    this.saveData();
+    return this.logoUrl;
+  }
+
+  // 互动功能
+  toggleLike(userId, itemType, itemId) {
+    // 确保 ID 是数字类型
+    const numericUserId = parseInt(userId);
+    const numericItemId = parseInt(itemId);
+    
+    const index = this.interactions.likes.findIndex(l => 
+      parseInt(l.userId) === numericUserId && l.itemType === itemType && parseInt(l.itemId) === numericItemId
+    );
+    
+    if (index !== -1) {
+      // 取消点赞
+      this.interactions.likes.splice(index, 1);
+      this.updateItemLikes(itemType, numericItemId, -1);
+      this.saveData();
+      return { liked: false };
+    } else {
+      // 点赞
+      this.interactions.likes.push({
+        userId: numericUserId,
+        itemType,
+        itemId: numericItemId,
+        timestamp: new Date().toISOString()
+      });
+      this.updateItemLikes(itemType, numericItemId, 1);
+      this.saveData();
+      return { liked: true };
+    }
+  }
+
+  toggleFavorite(userId, itemType, itemId) {
+    // 确保 ID 是数字类型
+    const numericUserId = parseInt(userId);
+    const numericItemId = parseInt(itemId);
+    
+    const index = this.interactions.favorites.findIndex(f => 
+      parseInt(f.userId) === numericUserId && f.itemType === itemType && parseInt(f.itemId) === numericItemId
+    );
+    
+    if (index !== -1) {
+      // 取消收藏
+      this.interactions.favorites.splice(index, 1);
+      this.updateItemFavorites(itemType, numericItemId, -1);
+      this.saveData();
+      return { favorited: false };
+    } else {
+      // 收藏
+      this.interactions.favorites.push({
+        userId: numericUserId,
+        itemType,
+        itemId: numericItemId,
+        timestamp: new Date().toISOString()
+      });
+      this.updateItemFavorites(itemType, numericItemId, 1);
+      this.saveData();
+      return { favorited: true };
+    }
+  }
+
+  addComment(userId, itemType, itemId, content, anonymous = false, parentId = null) {
+    const comment = {
+      id: this.interactions.comments.length + 1,
+      userId: parseInt(userId),
+      itemType,
+      itemId: parseInt(itemId),
+      content,
+      anonymous,
+      parentId: parentId ? parseInt(parentId) : null,
+      timestamp: new Date().toISOString()
+    };
+    this.interactions.comments.push(comment);
+    this.saveData();
+    console.log('评论已保存:', comment);
+    console.log('当前所有评论:', this.interactions.comments);
+    return comment;
+  }
+
+  deleteComment(commentId, userId = null, isAdmin = false) {
+    const index = this.interactions.comments.findIndex(c => c.id === parseInt(commentId));
+    
+    if (index === -1) {
+      return { success: false, message: '评论不存在' };
+    }
+    
+    const comment = this.interactions.comments[index];
+    
+    // 检查权限：管理员可以删除任何评论，普通用户只能删除自己的评论
+    if (!isAdmin && comment.userId !== parseInt(userId)) {
+      return { success: false, message: '无权删除此评论' };
+    }
+    
+    // 删除评论及其所有回复
+    this.interactions.comments = this.interactions.comments.filter(c => 
+      c.id !== parseInt(commentId) && c.parentId !== parseInt(commentId)
+    );
+    
+    this.saveData();
+    console.log(`评论 #${commentId} 已删除`);
+    return { success: true, message: '删除成功' };
+  }
+
+  getComments(itemType, itemId) {
+    // 确保 itemId 是数字类型
+    const numericItemId = parseInt(itemId);
+    console.log(`[getComments] 查询评论 - itemType: ${itemType}, itemId: ${itemId} (原始), numericItemId: ${numericItemId}`);
+    console.log(`[getComments] 所有评论数量: ${this.interactions.comments.length}`);
+    
+    const filteredComments = this.interactions.comments
+      .filter(c => {
+        const commentItemId = parseInt(c.itemId);
+        const matches = c.itemType === itemType && commentItemId === numericItemId;
+        console.log(`[getComments] 评论 #${c.id}: itemType=${c.itemType}, itemId=${c.itemId} (${commentItemId}), 匹配=${matches}`);
+        return matches;
+      })
+      .map(c => {
+        const user = this.findUserById(c.userId);
+        return {
+          ...c,
+          userName: c.anonymous ? '匿名用户' : (user ? user.name : '未知用户')
+        };
+      });
+    
+    console.log(`[getComments] 找到 ${filteredComments.length} 条匹配的评论`);
+    return filteredComments;
+  }
+
+  getUserInteractions(userId, itemType, itemId) {
+    // 确保 ID 是数字类型
+    const numericUserId = parseInt(userId);
+    const numericItemId = parseInt(itemId);
+    const liked = this.interactions.likes.some(l => 
+      parseInt(l.userId) === numericUserId && l.itemType === itemType && parseInt(l.itemId) === numericItemId
+    );
+    const favorited = this.interactions.favorites.some(f => 
+      parseInt(f.userId) === numericUserId && f.itemType === itemType && parseInt(f.itemId) === numericItemId
+    );
+    return { liked, favorited };
+  }
+
+  updateItemLikes(itemType, itemId, delta) {
+    const items = itemType === 'code' ? this.codes : this.resources;
+    const item = items.find(i => i.id === parseInt(itemId));
+    if (item) {
+      item.likes = (item.likes || 0) + delta;
+    }
+  }
+
+  updateItemFavorites(itemType, itemId, delta) {
+    const items = itemType === 'code' ? this.codes : this.resources;
+    const item = items.find(i => i.id === parseInt(itemId));
+    if (item) {
+      item.favorites = (item.favorites || 0) + delta;
+    }
+  }
+
+  // ========== 授权记录管理 ==========
+  
+  // 获取用户的授权记录
+  getUserLicenseRecords(userId) {
+    if (!this.licenseRecords) {
+      this.licenseRecords = [];
+    }
+    return this.licenseRecords.filter(r => r.userId === parseInt(userId));
+  }
+
+  // 添加授权记录
+  addLicenseRecord(record) {
+    if (!this.licenseRecords) {
+      this.licenseRecords = [];
+    }
+    if (!this.nextLicenseRecordId) {
+      this.nextLicenseRecordId = 1;
+    }
+    
+    const newRecord = {
+      id: this.nextLicenseRecordId++,
+      userId: record.userId,
+      inputCode: record.inputCode,
+      generatedCode: record.generatedCode,
+      status: record.status || 'success',
+      createTime: new Date().toISOString()
+    };
+    
+    this.licenseRecords.push(newRecord);
+    this.saveData();
+    return newRecord.id;
+  }
+
+  // 获取所有授权记录（管理员）
+  getAllLicenseRecords() {
+    if (!this.licenseRecords) {
+      this.licenseRecords = [];
+    }
+    
+    return this.licenseRecords.map(r => {
+      const user = this.findUserById(r.userId);
+      return {
+        ...r,
+        userName: user ? user.name : '未知用户',
+        userLevel: user ? user.level : 'normal'
+      };
+    });
+  }
+
+  // 删除授权记录
+  deleteLicenseRecord(recordId) {
+    if (!this.licenseRecords) {
+      this.licenseRecords = [];
+    }
+    
+    const index = this.licenseRecords.findIndex(r => r.id === parseInt(recordId));
+    if (index !== -1) {
+      this.licenseRecords.splice(index, 1);
+      this.saveData();
+    }
+  }
+
+  // 更新授权记录
+  updateLicenseRecord(recordId, updates) {
+    if (!this.licenseRecords) {
+      this.licenseRecords = [];
+    }
+    
+    const record = this.licenseRecords.find(r => r.id === parseInt(recordId));
+    if (record) {
+      Object.assign(record, updates);
+      this.saveData();
+    }
+  }
+
+  // ========== 授课预约管理 ==========
+  
+  // 获取用户时长信息
+  getUserDuration(userId) {
+    const user = this.findUserById(userId);
+    if (!user) return { total: 0, used: 0, remaining: 0 };
+    
+    // 初始化用户时长（每个用户90分钟）
+    if (!user.duration) {
+      user.duration = { total: 90, used: 0 };
+      this.saveData();
+    }
+    
+    return {
+      total: user.duration.total,
+      used: user.duration.used,
+      remaining: user.duration.total - user.duration.used
+    };
+  }
+  
+  // 添加用户时长（充值）
+  addUserDuration(userId, minutes) {
+    const user = this.findUserById(userId);
+    if (!user) return;
+    
+    if (!user.duration) {
+      user.duration = { total: 90, used: 0 };
+    }
+    
+    user.duration.total += minutes;
+    this.saveData();
+  }
+  
+  // 扣除用户时长
+  deductUserDuration(userId, minutes) {
+    const user = this.findUserById(userId);
+    if (!user) return;
+    
+    if (!user.duration) {
+      user.duration = { total: 90, used: 0 };
+    }
+    
+    user.duration.used += minutes;
+    this.saveData();
+  }
+  
+  // 获取可用时间段
+  getAvailableSlots(date) {
+    if (!this.schedules) this.schedules = {};
+    if (!this.bookings) this.bookings = [];
+    
+    const schedule = this.schedules[date] || {};
+    const bookedSlots = this.bookings
+      .filter(b => b.date === date && b.status !== 'cancelled')
+      .flatMap(b => b.slots);
+    
+    // 所有可能的时间段
+    const allSlots = ['20:00-20:30', '20:30-21:00', '21:00-21:30', '21:30-22:00'];
+    
+    return allSlots.map(slot => ({
+      time: slot,
+      available: schedule[slot] === true && !bookedSlots.includes(slot)
+    }));
+  }
+  
+  // 检查时间段是否可用
+  checkSlotAvailable(date, slot) {
+    if (!this.schedules) this.schedules = {};
+    if (!this.bookings) this.bookings = [];
+    
+    const schedule = this.schedules[date] || {};
+    if (!schedule[slot]) return false;
+    
+    const bookedSlots = this.bookings
+      .filter(b => b.date === date && b.status !== 'cancelled')
+      .flatMap(b => b.slots);
+    
+    return !bookedSlots.includes(slot);
+  }
+  
+  // 创建预约
+  createBooking(booking) {
+    if (!this.bookings) this.bookings = [];
+    if (!this.nextBookingId) this.nextBookingId = 1;
+    
+    const user = this.findUserById(booking.userId);
+    
+    const newBooking = {
+      id: this.nextBookingId++,
+      userId: booking.userId,
+      userName: user ? user.name : '未知用户',
+      date: booking.date,
+      slots: booking.slots,
+      duration: booking.duration,
+      actualDuration: 0,
+      status: booking.status,
+      createTime: new Date().toISOString(),
+      confirmTime: null
+    };
+    
+    this.bookings.push(newBooking);
+    this.saveData();
+    return newBooking.id;
+  }
+  
+  // 获取用户的预约记录
+  getUserBookings(userId) {
+    if (!this.bookings) this.bookings = [];
+    return this.bookings.filter(b => b.userId === userId);
+  }
+  
+  // 获取所有预约记录
+  getAllBookings() {
+    if (!this.bookings) this.bookings = [];
+    return this.bookings;
+  }
+  
+  // 根据ID获取预约
+  getBookingById(bookingId) {
+    if (!this.bookings) this.bookings = [];
+    return this.bookings.find(b => b.id === bookingId);
+  }
+  
+  // 取消预约
+  cancelBooking(bookingId) {
+    if (!this.bookings) this.bookings = [];
+    
+    const booking = this.bookings.find(b => b.id === bookingId);
+    if (booking) {
+      booking.status = 'cancelled';
+      this.saveData();
+    }
+  }
+  
+  // 确认预约并扣除时长
+  confirmBooking(bookingId, actualDuration) {
+    if (!this.bookings) this.bookings = [];
+    
+    const booking = this.bookings.find(b => b.id === bookingId);
+    if (booking) {
+      booking.status = 'completed';
+      booking.actualDuration = actualDuration;
+      booking.confirmTime = new Date().toISOString();
+      
+      // 扣除用户时长
+      this.deductUserDuration(booking.userId, actualDuration);
+      
+      this.saveData();
+    }
+  }
+  
+  // 设置排班
+  setSchedule(date, slots) {
+    if (!this.schedules) this.schedules = {};
+    this.schedules[date] = slots;
+    this.saveData();
+  }
+  
+  // 获取排班
+  getSchedule(date) {
+    if (!this.schedules) this.schedules = {};
+    return this.schedules[date] || {};
+  }
+  
+  // 添加充值记录
+  addRecharge(recharge) {
+    if (!this.recharges) this.recharges = [];
+    if (!this.nextRechargeId) this.nextRechargeId = 1;
+    
+    const user = this.findUserById(recharge.userId);
+    
+    const newRecharge = {
+      id: this.nextRechargeId++,
+      userId: recharge.userId,
+      userName: user ? user.name : '未知用户',
+      duration: recharge.duration,
+      amount: recharge.amount,
+      status: recharge.status || 'pending', // pending, approved, rejected
+      createTime: new Date().toISOString()
+    };
+    
+    this.recharges.push(newRecharge);
+    this.saveData();
+    return newRecharge.id;
+  }
+  
+  // 获取所有充值记录
+  getAllRecharges() {
+    if (!this.recharges) this.recharges = [];
+    return this.recharges;
+  }
+  
+  // 获取用户充值次数（已通过的）
+  getUserRechargeCount(userId) {
+    if (!this.recharges) this.recharges = [];
+    return this.recharges.filter(r => r.userId === userId && r.status === 'approved').length;
+  }
+  
+  // 获取充值规则
+  getRechargeRules() {
+    if (!this.rechargeRules) {
+      this.rechargeRules = {
+        firstDuration: 60,
+        firstAmount: 20,
+        secondDuration: 30,
+        secondAmount: 20,
+        laterDuration: 30,
+        laterAmount: 20
+      };
+      this.saveData();
+    }
+    return this.rechargeRules;
+  }
+  
+  // 设置充值规则
+  setRechargeRules(rules) {
+    this.rechargeRules = rules;
+    this.saveData();
+  }
+  
+  // 获取充值记录
+  getRechargeById(rechargeId) {
+    if (!this.recharges) this.recharges = [];
+    return this.recharges.find(r => r.id === rechargeId);
+  }
+  
+  // 更新充值状态
+  updateRechargeStatus(rechargeId, status) {
+    if (!this.recharges) this.recharges = [];
+    const recharge = this.recharges.find(r => r.id === rechargeId);
+    if (recharge) {
+      recharge.status = status;
+      recharge.updateTime = new Date().toISOString();
+      this.saveData();
+    }
+  }
+}
+
+module.exports = new Database();
+
+  // ========== 论坛管理 ==========
+  
+  // 获取所有帖子
+  getAllForumPosts() {
+    if (!this.forumPosts) {
+      this.forumPosts = [];
+    }
+    return this.forumPosts;
+  }
+  
+  // 根据ID获取帖子
+  getForumPostById(postId) {
+    if (!this.forumPosts) {
+      this.forumPosts = [];
+    }
+    return this.forumPosts.find(p => p.id === parseInt(postId));
+  }
+  
+  // 创建帖子
+  createForumPost(post) {
+    if (!this.forumPosts) {
+      this.forumPosts = [];
+    }
+    if (!this.nextForumPostId) {
+      this.nextForumPostId = 1;
+    }
+    
+    const newPost = {
+      id: this.nextForumPostId++,
+      userId: parseInt(post.userId),
+      title: post.title,
+      content: post.content,
+      category: post.category || '综合讨论',
+      views: 0,
+      likes: 0,
+      likedBy: [],
+      status: 'published',
+      createTime: new Date().toISOString(),
+      updateTime: new Date().toISOString()
+    };
+    
+    this.forumPosts.push(newPost);
+    this.saveData();
+    return newPost;
+  }
+  
+  // 更新帖子
+  updateForumPost(postId, updates) {
+    if (!this.forumPosts) {
+      this.forumPosts = [];
+    }
+    
+    const post = this.forumPosts.find(p => p.id === parseInt(postId));
+    if (post) {
+      Object.assign(post, updates);
+      post.updateTime = new Date().toISOString();
+      this.saveData();
+      return post;
+    }
+    return null;
+  }
+  
+  // 删除帖子
+  deleteForumPost(postId) {
+    if (!this.forumPosts) {
+      this.forumPosts = [];
+    }
+    
+    const index = this.forumPosts.findIndex(p => p.id === parseInt(postId));
+    if (index !== -1) {
+      this.forumPosts.splice(index, 1);
+      
+      // 同时删除该帖子的所有回复
+      if (this.forumReplies) {
+        this.forumReplies = this.forumReplies.filter(r => r.postId !== parseInt(postId));
+      }
+      
+      this.saveData();
+      return true;
+    }
+    return false;
+  }
+  
+  // 点赞/取消点赞帖子
+  toggleForumPostLike(postId, userId) {
+    if (!this.forumPosts) {
+      this.forumPosts = [];
+    }
+    
+    const post = this.forumPosts.find(p => p.id === parseInt(postId));
+    if (!post) return null;
+    
+    if (!post.likedBy) {
+      post.likedBy = [];
+    }
+    
+    const userIdInt = parseInt(userId);
+    const likedIndex = post.likedBy.indexOf(userIdInt);
+    
+    if (likedIndex > -1) {
+      // 取消点赞
+      post.likedBy.splice(likedIndex, 1);
+      post.likes = Math.max(0, (post.likes || 0) - 1);
+    } else {
+      // 点赞
+      post.likedBy.push(userIdInt);
+      post.likes = (post.likes || 0) + 1;
+    }
+    
+    this.saveData();
+    return {
+      likes: post.likes,
+      userLiked: likedIndex === -1
+    };
+  }
+  
+  // 增加帖子浏览量
+  incrementForumPostViews(postId) {
+    if (!this.forumPosts) {
+      this.forumPosts = [];
+    }
+    
+    const post = this.forumPosts.find(p => p.id === parseInt(postId));
+    if (post) {
+      post.views = (post.views || 0) + 1;
+      this.saveData();
+    }
+  }
+  
+  // 获取所有回复
+  getAllForumReplies() {
+    if (!this.forumReplies) {
+      this.forumReplies = [];
+    }
+    return this.forumReplies;
+  }
+  
+  // 获取帖子的回复
+  getForumRepliesByPostId(postId) {
+    if (!this.forumReplies) {
+      this.forumReplies = [];
+    }
+    return this.forumReplies.filter(r => r.postId === parseInt(postId));
+  }
+  
+  // 创建回复
+  createForumReply(reply) {
+    if (!this.forumReplies) {
+      this.forumReplies = [];
+    }
+    if (!this.nextForumReplyId) {
+      this.nextForumReplyId = 1;
+    }
+    
+    const newReply = {
+      id: this.nextForumReplyId++,
+      postId: parseInt(reply.postId),
+      userId: parseInt(reply.userId),
+      content: reply.content,
+      replyToId: reply.replyToId ? parseInt(reply.replyToId) : null,
+      likes: 0,
+      likedBy: [],
+      createTime: new Date().toISOString()
+    };
+    
+    this.forumReplies.push(newReply);
+    this.saveData();
+    return newReply;
+  }
+  
+  // 删除回复
+  deleteForumReply(replyId) {
+    if (!this.forumReplies) {
+      this.forumReplies = [];
+    }
+    
+    const index = this.forumReplies.findIndex(r => r.id === parseInt(replyId));
+    if (index !== -1) {
+      this.forumReplies.splice(index, 1);
+      this.saveData();
+      return true;
+    }
+    return false;
+  }
+  
+  // 点赞/取消点赞回复
+  toggleForumReplyLike(replyId, userId) {
+    if (!this.forumReplies) {
+      this.forumReplies = [];
+    }
+    
+    const reply = this.forumReplies.find(r => r.id === parseInt(replyId));
+    if (!reply) return null;
+    
+    if (!reply.likedBy) {
+      reply.likedBy = [];
+    }
+    
+    const userIdInt = parseInt(userId);
+    const likedIndex = reply.likedBy.indexOf(userIdInt);
+    
+    if (likedIndex > -1) {
+      // 取消点赞
+      reply.likedBy.splice(likedIndex, 1);
+      reply.likes = Math.max(0, (reply.likes || 0) - 1);
+    } else {
+      // 点赞
+      reply.likedBy.push(userIdInt);
+      reply.likes = (reply.likes || 0) + 1;
+    }
+    
+    this.saveData();
+    return {
+      likes: reply.likes,
+      userLiked: likedIndex === -1
+    };
+  }
+  }
+}
+
+module.exports = new Database();

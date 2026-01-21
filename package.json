@@ -1,0 +1,23 @@
+{
+  "name": "code-share-web",
+  "version": "1.0.0",
+  "description": "代码分享平台 - 网页版",
+  "main": "api/server.js",
+  "scripts": {
+    "dev": "node api/server.js",
+    "start": "node api/server.js"
+  },
+  "keywords": [
+    "code",
+    "share",
+    "education"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.18.2",
+    "jsonwebtoken": "^9.0.3",
+    "nodemailer": "^7.0.12"
+  }
+}
